@@ -12,9 +12,9 @@ type Config struct {
  User string `json:"current_user_name"`
 }
 
-var fileName, fileNameErr = getConfigFilePath()
 
 func(c *Config) SetUser(user string) error {
+	var fileName, fileNameErr = getConfigFilePath()
 	if fileNameErr != nil {
 		return fileNameErr
 	}
@@ -35,6 +35,7 @@ func(c *Config) SetUser(user string) error {
 }
 
 func Read() (Config,error){
+	var fileName, fileNameErr = getConfigFilePath()
   if fileNameErr != nil {
 	return Config{},fileNameErr
   }
