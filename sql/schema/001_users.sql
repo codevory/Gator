@@ -6,5 +6,5 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT UNIQUE NOT NULL
 );
 
--- +goose Down
-DROP TABLE users;
+-- +goose down
+DROP TABLE IF EXISTS users;
