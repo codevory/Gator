@@ -22,7 +22,7 @@ func main() {
 		log.Fatalf("err reading jsonfile : %v", err)
 	}
 
-	d := fmt.Sprintf("db_url : %v,current_user_name : %v", data.DBurl, data.User)
+	d := fmt.Sprintf("db_url : %v", data.DBurl)
 	fmt.Println(d)
 
 	db, err := sql.Open("postgres", data.DBurl)
@@ -49,6 +49,9 @@ func main() {
 	appCmd.commands["register"] = handleRegister
 	appCmd.commands["reset"] = handleDeleteUsers
 	appCmd.commands["users"] = handleGetUsers
+	appCmd.commands["agg"] = handleAggCommand
+	appCmd.commands["addfeed"] = handleAddFeed
+	appCmd.commands["feeds"] = handleGetFeeds
 
 	err = appCmd.run(savedState, cmd)
 	if err != nil {
