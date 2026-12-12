@@ -45,13 +45,16 @@ func main() {
 
 	var appCmd commands
 	appCmd.commands = make(map[string]func(*state, command) error)
-	appCmd.commands["login"] = handlerLogin
-	appCmd.commands["register"] = handleRegister
-	appCmd.commands["reset"] = handleDeleteUsers
-	appCmd.commands["users"] = handleGetUsers
-	appCmd.commands["agg"] = handleAggCommand
-	appCmd.commands["addfeed"] = handleAddFeed
-	appCmd.commands["feeds"] = handleGetFeeds
+	appCmd.register("login", handlerLogin)
+	appCmd.register("register", handleRegister)
+	appCmd.register("reset", handleDeleteUsers)
+	appCmd.register("users", handleGetUsers)
+	appCmd.register("agg", handleAggCommand)
+	appCmd.register("feeds", handleGetFeeds)
+	appCmd.register("addfeed", middlewareLoggedIn(handleAddFeed))
+	appCmd.register("follow", middlewareLoggedIn(handleFollowFeed))
+	appCmd.register("unfollow", middlewareLoggedIn(handleUnfollowFeed))
+	appCmd.register("following", middlewareLoggedIn(handleFeedFollowsForUser))
 
 	err = appCmd.run(savedState, cmd)
 	if err != nil {

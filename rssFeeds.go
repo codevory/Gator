@@ -1,4 +1,4 @@
-package main 
+package main
 
 import (
 	"context"
@@ -9,7 +9,6 @@ import (
 	"io"
 	"fmt"
 	"strings"
-    "github.com/google/uuid"
 	"github.com/codevory/Gator/blogAggregator/internal/database"
 )
 type RSSFeed struct {
@@ -37,7 +36,7 @@ func fetchFeed(ctx context.Context, feedURL string)(*RSSFeed,error){
 	if err != nil {
 		return nil,err
 	}
-    
+
 	req.Header.Set("User-Agent","Gator")
 	Client := &http.Client{
 		Timeout: 10 * time.Second,
@@ -56,13 +55,13 @@ func fetchFeed(ctx context.Context, feedURL string)(*RSSFeed,error){
 
 	data,err := io.ReadAll(res.Body)
 	if err != nil {
-		return nil,err 
+		return nil,err
 	}
 
 	var result RSSFeed
 	err = xml.Unmarshal(data,&result)
 	if err != nil {
-		return nil,err 
+		return nil,err
 	}
 
 	result.Channel.Title = html.UnescapeString(result.Channel.Title)
@@ -80,7 +79,7 @@ func handleAggCommand(s *state,cmd command) error {
 	var feedURL string = "https://www.wagslane.dev/index.xml"
 	res,err := fetchFeed(context.Background(), feedURL)
 	if err != nil {
-		return err 
+		return err
 	}
 
    fmt.Printf("• %s\n",res.Channel.Title)
@@ -95,30 +94,34 @@ func handleAggCommand(s *state,cmd command) error {
 	return nil
 }
 
-func handleAddFeed(s *state,cmd command) error {
+func handleAddFeed(s *state,cmd command,User database.User) error {
 	if len(cmd.arguments) < 1 {
 		return fmt.Errorf("requires feed name\n")
 	} else if len(cmd.arguments) < 2 {
 		return fmt.Errorf("requires feedURL")
 	}
 
-	user,err := s.queries.GetUser(context.Background(),strings.ToLower(s.cfg.User))
-	if err != nil {
-		return err 
-	}
-
-	var userId uuid.UUID = user.ID 
-
 	var CreateFeedParams = database.CreateFeedParams{
-     ID: uuid.New(),
 	 CreatedAt: time.Now(),
 	 UpdatedAt: time.Now(),
      Name: cmd.arguments[0],
 	 Url: strings.ToLower(cmd.arguments[1]),
-	 UserID: userId,
+	 UserID: User.ID,
 	}
 
 	feed,err := s.queries.CreateFeed(context.Background(),CreateFeedParams)
+	if err != nil {
+		return err
+	}
+
+    var createFeedFollowParams = database.CreateFeedFollowParams{
+		CreatedAt: time.Now(),
+		UpdatedAt: time.Now(),
+		UserID: User.ID,
+		FeedID: feed.ID,
+	}
+
+	_,err = s.queries.CreateFeedFollow(context.Background(),createFeedFollowParams)
 	if err != nil {
 		return err
 	}
@@ -145,5 +148,70 @@ func handleGetFeeds(s *state, cmd command) error {
 		fmt.Printf("- %v\n",f.Url)
 		fmt.Printf("- %v\n",f.UserName)
 	}
+	return nil
+}
+
+func handleFollowFeed(s *state,cmd command,User database.User) error {
+	if len(cmd.arguments) < 1 {
+		return fmt.Errorf("requires feedURL to follow\n")
+	}
+
+	feedId,err := s.queries.GetFeedIdByUrl(context.Background(),cmd.arguments[0])
+	if err != nil {
+		return err
+	}
+
+	var createFeedFollowParams = database.CreateFeedFollowParams{
+     CreatedAt: time.Now(),
+	 UpdatedAt: time.Now(),
+     UserID: User.ID,
+	 FeedID: feedId,
+	}
+
+    feed,err := s.queries.CreateFeedFollow(context.Background(),createFeedFollowParams)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("• %v\n",feed.FeedName)
+	fmt.Printf("• %v\n",feed.UserName)
+
+	return nil
+}
+
+func handleFeedFollowsForUser(s *state,cmd command, User database.User) error{
+	feedFollows,err := s.queries.GetFeedFollowsForUser(context.Background(),User.ID)
+	if err != nil{
+		return err
+	}
+
+	for _,f := range feedFollows {
+		fmt.Printf("• %v\n",f.FeedName)
+	}
+
+	return nil
+}
+
+func handleUnfollowFeed(s *state,cmd command, User database.User) error {
+	if len(cmd.arguments) < 1 {
+		return fmt.Errorf("require feedUrl to unfollow")
+	}
+
+	feedId,err := s.queries.GetFeedIdByUrl(context.Background(),cmd.arguments[0])
+	if err != nil {
+		return err
+	}
+
+	var unfollowFeedParams = database.UnfollowFeedParams{
+		FeedID:feedId,
+		UserID: User.ID,
+	}
+
+	err = s.queries.UnfollowFeed(context.Background(),unfollowFeedParams)
+	if err != nil {
+		return err
+	}
+
+	fmt.Printf("feed Unfollowed successfully🎊")
 	return nil
 }

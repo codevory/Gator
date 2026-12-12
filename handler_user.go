@@ -6,9 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
-
 	"github.com/codevory/Gator/blogAggregator/internal/database"
-	"github.com/google/uuid"
 )
 
 func handlerLogin(s *state, cmd command) error {
@@ -36,7 +34,7 @@ func handleRegister(s *state, cmd command) error {
 		return errors.New("requires atleast 1 argument")
 	}
 
-	var newUserParams = database.CreateUserParams{Name: strings.ToLower(cmd.arguments[0]), ID: uuid.New(), CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	var newUserParams = database.CreateUserParams{Name: strings.ToLower(cmd.arguments[0]), CreatedAt: time.Now(), UpdatedAt: time.Now()}
 	u, err := s.queries.CreateUser(context.Background(), newUserParams)
 	if err != nil {
 		return err
