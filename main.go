@@ -56,6 +56,12 @@ func main() {
 	appCmd.register("unfollow", middlewareLoggedIn(handleUnfollowFeed))
 	appCmd.register("following", middlewareLoggedIn(handleFeedFollowsForUser))
 
+	regCommands := getCommands()
+	if _,ok := regCommands[cmd.name]; !ok {
+       fmt.Printf("No such '%s' command found\n",cmd.name)
+       return
+	}
+
 	err = appCmd.run(savedState, cmd)
 	if err != nil {
 		err := fmt.Sprintf("Error: %v", err)
