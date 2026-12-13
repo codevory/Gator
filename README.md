@@ -9,7 +9,7 @@ Gator is a Go command-line RSS feed aggregator backed by PostgreSQL. It lets use
 - Follow or unfollow feeds shared by other users
 - List feeds, feed subscriptions, and registered users
 - Poll the next least-recently-fetched feed at a configurable interval
-- Parse and display RSS channel and item titles
+- Save feed posts and browse recent posts from followed feeds
 
 ## Requirements
 
@@ -27,6 +27,14 @@ git clone https://github.com/codevory/Gator.git
 cd Gator
 go mod download
 ```
+
+Build the executable from the repository root:
+
+```sh
+go build
+```
+
+This creates a `Gator` executable in the repository root. Run it with `./Gator` followed by a command and its arguments.
 
 ## Configuration
 
@@ -61,57 +69,65 @@ goose -dir sql/schema postgres "postgres://<user>:<password>@localhost:5432/<dat
 
 ## Usage
 
-Run commands from the repository root:
+Run commands from the repository root after building the executable:
 
 ```sh
-go run . <command> [arguments]
+./Gator <command> [arguments]
 ```
 
 ### User Management
 
 | Command | Description |
 | --- | --- |
-| `go run . register <name>` | Register a user and set it as the current user. |
-| `go run . login <name>` | Set an existing user as the current user. |
-| `go run . users` | List all users; mark the current user with `*`. |
-| `go run . reset` | Delete all users and their cascading feed data. |
+| `./Gator register <name>` | Register a user and set it as the current user. |
+| `./Gator login <name>` | Set an existing user as the current user. |
+| `./Gator users` | List all users; mark the current user with `*`. |
+| `./Gator reset` | Delete all users and their cascading feed data. |
 
 ### Feeds and Subscriptions
 
 | Command | Description |
 | --- | --- |
-| `go run . addfeed <name> <url>` | Add a feed and follow it as the current user. |
-| `go run . feeds` | List saved feeds and their creator names. |
-| `go run . follow <url>` | Follow a feed that already exists in the database. |
-| `go run . following` | List feeds followed by the current user. |
-| `go run . unfollow <url>` | Unfollow a feed for the current user. |
+| `./Gator addfeed <name> <url>` | Add a feed and follow it as the current user. |
+| `./Gator feeds` | List saved feeds and their creator names. |
+| `./Gator follow <url>` | Follow a feed that already exists in the database. |
+| `./Gator following` | List feeds followed by the current user. |
+| `./Gator unfollow <url>` | Unfollow a feed for the current user. |
 
-### Aggregation
+### Aggregation and Browsing
 
 Start a continuous feed polling loop:
 
 ```sh
-go run . agg <duration>
+./Gator agg <duration>
 ```
 
 For example:
 
 ```sh
-go run . agg 30s
-go run . agg 1m
-go run . agg 1h
+./Gator agg 30s
+./Gator agg 1m
+./Gator agg 1h
 ```
 
-Gator fetches the next feed that is due, marks it as fetched, and prints its channel title and feed items. The loop continues until it is stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+Gator fetches the next feed that is due, saves its posts, and prints feed updates. The loop continues until it is stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
+Browse posts from feeds followed by the current user:
+
+```sh
+./Gator browse [limit]
+```
+
+The limit is optional and defaults to `2`. For example, `./Gator browse 10` displays up to 10 posts. Run `agg` to collect posts before browsing them.
 
 ### Command Help
 
 ```sh
-go run . help
-go run . help - <command>
+./Gator help
+./Gator help - <command>
 ```
 
-The first command lists the available command names. The second prints the description for a specific command.
+For example, `./Gator help - feeds` displays the description for the `feeds` command. The first command lists the available command names; the second prints the description for a specific command.
 
 ## Development
 
@@ -131,4 +147,4 @@ sqlc generate
 
 `reset` permanently deletes every user row. Because feeds and feed follows reference users and feeds with cascading deletes, it also removes dependent feed and subscription data.
 
-Before running `reset`, confirm that the database URL in `~/.gatorconfig.json` points to the intended database.
+Before running `./Gator reset`, confirm that the database URL in `~/.gatorconfig.json` points to the intended database.
