@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 
 	"github.com/codevory/Gator/blogAggregator/internal/config"
 	"github.com/codevory/Gator/blogAggregator/internal/database"
@@ -60,6 +61,17 @@ func main() {
 	if _,ok := regCommands[cmd.name]; !ok {
        fmt.Printf("No such '%s' command found\n",cmd.name)
        return
+	}
+
+	if strings.ToLower(cmd.name) == "help" {
+		if len(cmd.arguments) < 1 {
+			handleHelpCommand("")
+		} else if len(cmd.arguments) >= 2 && cmd.arguments[0] == "-"{
+			handleHelpCommand(strings.ToLower(cmd.arguments[1]))
+		} else {
+			fmt.Printf("invalid syntax, try 'go run . help - <command name>\n")
+		}
+		return
 	}
 
 	err = appCmd.run(savedState, cmd)

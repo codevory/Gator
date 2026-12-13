@@ -1,5 +1,7 @@
 package main 
 
+import "fmt"
+
 type cliCommand struct {
 name string  
 description string
@@ -47,5 +49,25 @@ func getCommands() map[string]cliCommand {
 			name:"following",
 			description:"Prints name of the feeds user has followed",
 		},
+		"help":{
+			name: "help",
+			description: "prints all the available commands to console",
+		},
+	}
+}
+
+func handleHelpCommand(cmd string) {
+   cmds := getCommands()
+   
+    if cmd == "" {
+	 for name,_:= range cmds {
+	  fmt.Printf("• %v\n",name)
+	 }
+    } else {
+	  if _,ok := cmds[cmd]; !ok {
+		fmt.Printf("%s,command not found\n",cmd)
+	  } else {
+		fmt.Printf("• %s\n",cmds[cmd].description)
+	  }
 	}
 }
