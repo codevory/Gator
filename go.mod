@@ -1,4 +1,4 @@
-module github.com/codevory/Gator/blogAggregator
+module github.com/codevory/Gator
 
 go 1.27.2
 

@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"github.com/codevory/Gator/blogAggregator/internal/database"
+	"github.com/codevory/Gator/internal/database"
 )
 
 func middlewareLoggedIn(handler func(s *state, cmd command, User database.User) error) func(s *state, cmd command) error {

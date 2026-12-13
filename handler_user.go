@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"time"
-	"github.com/codevory/Gator/blogAggregator/internal/database"
+	"github.com/codevory/Gator/internal/database"
 )
 
 func handlerLogin(s *state, cmd command) error {

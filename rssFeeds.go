@@ -9,7 +9,9 @@ import (
 	"io"
 	"fmt"
 	"strings"
-	"github.com/codevory/Gator/blogAggregator/internal/database"
+	"strconv"
+	"database/sql"
+	"github.com/codevory/Gator/internal/database"
 )
 type RSSFeed struct {
   Channel struct {
@@ -235,13 +237,110 @@ func ScrapeFeeds(s *state) error {
 	return err
   }
 
-  fmt.Printf("should print result now\n")
+  description := sql.NullString{
+	String: res.Channel.Description,
+	Valid: res.Channel.Description != "",
+  }
+   
+  var postParams = database.CreatePostParams{
+   Title: res.Channel.Title,
+   Description: description,
+   Url: feedToFetch.Url,
+   FeedID: feedToFetch.ID,
+   PublishedAt: parsePubDate(""),
+  }
 
+  err = s.queries.CreatePost(context.Background(),postParams)
+  if err != nil {
+	return err
+  }
+
+  fmt.Printf("Post created successfully with title:%s\n",res.Channel.Title)
    fmt.Printf("• %s\n",res.Channel.Title)
 
 	for _,item := range res.Channel.Item {
-		fmt.Printf("• %s (%s)\n",item.Title,item.PubDate)
+		description = sql.NullString{
+          String: item.Description,
+		  Valid: item.Description != "",
+		}
+
+		var postParams = database.CreatePostParams{
+			Title: item.Title,
+			Description: description,
+			Url: item.Link,
+			FeedID:feedToFetch.ID,PublishedAt: parsePubDate(item.PubDate),
+		}
+
+		err := s.queries.CreatePost(context.Background(),postParams)
+		if err != nil {
+			fmt.Errorf("unexpected error: %v\n",err)
+			break
+		}
+		fmt.Printf("Another post created with title:%s\n",item.Title)
 	}
 
   return nil
+}
+
+func parsePubDate(pubDate string) sql.NullTime {
+	if pubDate == "" {
+		return sql.NullTime{} // Stores NULL in PostgreSQL
+	}
+
+	layouts := []string{
+		time.RFC1123Z,                    // "Mon, 02 Jan 2006 15:04:05 -0700" (Most common)
+		time.RFC1123,                     // "Mon, 02 Jan 2006 15:04:05 MST"
+		time.RFC822Z,                     // "02 Jan 06 15:04 -0700"
+		time.RFC822,                      // "02 Jan 06 15:04 MST"
+		time.RFC3339,                     // "2006-01-02T15:04:05Z07:00"
+		"Mon, 2 Jan 2006 15:04:05 -0700", // Single-digit day variant
+	}
+
+	for _, layout := range layouts {
+		if t, err := time.Parse(layout, pubDate); err == nil {
+			return sql.NullTime{
+				Time:  t.UTC(),
+				Valid: true,
+			}
+		}
+	}
+
+	return sql.NullTime{}
+}
+
+func handleBrowse(s *state,cmd command,User database.User) error{
+	var postLimit int = 2
+	if len(cmd.arguments) == 1 {
+		parsedLimit,err := strconv.Atoi(cmd.arguments[0])
+		if err != nil {
+		return fmt.Errorf("invalid limit %q: must be a number",cmd.arguments[0])
+		}
+		if parsedLimit <= 0 {
+		return fmt.Errorf("limit must be greater than 0")
+		}
+
+		postLimit = parsedLimit
+	}
+
+	var GetPostsParams = database.GetPostsParams{
+		UserID: User.ID,
+		Limit: int32(postLimit),
+	}
+
+   post,err := s.queries.GetPosts(context.Background(),GetPostsParams)
+   if err != nil {
+	return err
+   }
+
+   fmt.Printf("Printing the posts Now \n")
+   var index = 1
+   for _,p := range post {
+	fmt.Printf("•%d, %s\n",index,p.Title)
+	fmt.Printf(" - %s\n",p.Url)
+	fmt.Printf(" - %s\n",p.PublishedAt)
+	fmt.Printf("\n")
+	index++
+   }
+
+   return nil
 }

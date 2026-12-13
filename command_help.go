@@ -53,6 +53,10 @@ func getCommands() map[string]cliCommand {
 			name: "help",
 			description: "prints all the available commands to console",
 		},
+		"browse":{
+			name:"browse",
+			description:"Prints post details to console based on limit passed(by default: 2) & availability in database",
+		},
 	}
 }
 

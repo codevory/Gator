@@ -7,8 +7,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/codevory/Gator/blogAggregator/internal/config"
-	"github.com/codevory/Gator/blogAggregator/internal/database"
+	"github.com/codevory/Gator/internal/config"
+	"github.com/codevory/Gator/internal/database"
 	_ "github.com/lib/pq"
 )
 
@@ -56,6 +56,7 @@ func main() {
 	appCmd.register("follow", middlewareLoggedIn(handleFollowFeed))
 	appCmd.register("unfollow", middlewareLoggedIn(handleUnfollowFeed))
 	appCmd.register("following", middlewareLoggedIn(handleFeedFollowsForUser))
+	appCmd.register("browse",middlewareLoggedIn(handleBrowse))
 
 	regCommands := getCommands()
 	if _,ok := regCommands[cmd.name]; !ok {
