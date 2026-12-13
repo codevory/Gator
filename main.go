@@ -42,7 +42,7 @@ func main() {
 	userArgs := os.Args[1:]
 	cmd.name = userArgs[0]
 	cmd.arguments = userArgs[1:]
-
+   
 	var appCmd commands
 	appCmd.commands = make(map[string]func(*state, command) error)
 	appCmd.register("login", handlerLogin)
@@ -60,7 +60,6 @@ func main() {
 	if err != nil {
 		err := fmt.Sprintf("Error: %v", err)
 		log.Fatal(err)
-	}
+    } 
 	fmt.Println()
-
 }
