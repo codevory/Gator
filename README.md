@@ -1,71 +1,134 @@
-Gator
+# Gator
 
-Gator is a Go command-line RSS feed aggregator backed by PostgreSQL. It allows users to register, follow RSS feeds, and continuously scrape and view feed updates.
+Gator is a Go command-line RSS feed aggregator backed by PostgreSQL. It lets users register locally, follow RSS feeds, and collect feed updates in a continuous polling loop.
 
-Requirements
+## Features
 
-• Go 1.27.2 or newer
-• PostgreSQL
-• Goose CLI for applying database migrations
+- Create and switch between users
+- Add RSS feeds and automatically follow newly added feeds
+- Follow or unfollow feeds shared by other users
+- List feeds, feed subscriptions, and registered users
+- Poll the next least-recently-fetched feed at a configurable interval
+- Parse and display RSS channel and item titles
 
-Setup
+## Requirements
 
-Create ~/.gatorconfig.json with your PostgreSQL connection URL:
-json
+- Go 1.27.2 or newer
+- PostgreSQL
+- Goose for database migrations
+- sqlc for regenerating database query code
+
+## Installation
+
+Clone the repository and download the Go dependencies:
+
+```sh
+git clone https://github.com/codevory/Gator.git
+cd Gator
+go mod download
+```
+
+## Configuration
+
+Gator reads its database configuration from `~/.gatorconfig.json`.
+
+Create the file with a PostgreSQL connection URL:
+
+```json
 {
   "db_url": "postgres://<user>:<password>@localhost:5432/<database>?sslmode=disable",
   "current_user_name": ""
 }
-Use code with caution.
-Replace the placeholders with your database details. Apply the schema migrations:
-sh
-goose -dir sql/schema postgres "$DATABASE_URL" up
-Use code with caution.
-Set DATABASE_URL to the same connection URL used in the config file, then run the application from the repository root.
+```
 
-Commands
+Replace `<user>`, `<password>`, and `<database>` with your PostgreSQL values.
 
+## Database Setup
 
-User Management
+Apply the schema migrations with Goose:
 
-sh
-go run . register <name>        # Create a user and set them as current
-go run . login <name>           # Set an existing user as current
-go run . users                  # List all users and mark the current user
-go run . reset                  # Delete all users (and cascading data) from the database
-Use code with caution.
+```sh
+goose -dir sql/schema postgres "postgres://<user>:<password>@localhost:5432/<database>?sslmode=disable" up
+```
 
-Feeds & Subscriptions
+Use the same database URL in `~/.gatorconfig.json` and the Goose command.
 
-sh
-go run . addfeed <name> <url>   # Add a new RSS feed and automatically follow it
-go run . feeds                  # List all saved feeds and the users who created them
-go run . follow <url>           # Follow an existing RSS feed by URL
-go run . following              # List all feeds the current user is following
-go run . unfollow <url>         # Unfollow a feed for the current user
-Use code with caution.
+To remove the migrations:
 
-Aggregation & Help
+```sh
+goose -dir sql/schema postgres "postgres://<user>:<password>@localhost:5432/<database>?sslmode=disable" down
+```
 
-sh
-go run . agg <time_between_reqs>  # Continuously fetch and print RSS feeds (e.g., 10s, 1m)
-go run . help                     # List all available commands
-go run . help - <command>         # Show the description for a specific command
-Use code with caution.
+## Usage
 
-Notes
+Run commands from the repository root:
 
-• reset permanently deletes every user row and associated feed data in the configured database.
-• You must register or login before using authenticated commands (addfeed, follow, following, unfollow).
-• The agg command runs in a continuous loop fetching the oldest unfetched feeds first; press Ctrl+C to stop it.
+```sh
+go run . <command> [arguments]
+```
 
-Development
+### User Management
 
-Run the test suite with:
-sh
+| Command | Description |
+| --- | --- |
+| `go run . register <name>` | Register a user and set it as the current user. |
+| `go run . login <name>` | Set an existing user as the current user. |
+| `go run . users` | List all users; mark the current user with `*`. |
+| `go run . reset` | Delete all users and their cascading feed data. |
+
+### Feeds and Subscriptions
+
+| Command | Description |
+| --- | --- |
+| `go run . addfeed <name> <url>` | Add a feed and follow it as the current user. |
+| `go run . feeds` | List saved feeds and their creator names. |
+| `go run . follow <url>` | Follow a feed that already exists in the database. |
+| `go run . following` | List feeds followed by the current user. |
+| `go run . unfollow <url>` | Unfollow a feed for the current user. |
+
+### Aggregation
+
+Start a continuous feed polling loop:
+
+```sh
+go run . agg <duration>
+```
+
+For example:
+
+```sh
+go run . agg 30s
+go run . agg 1m
+go run . agg 1h
+```
+
+Gator fetches the next feed that is due, marks it as fetched, and prints its channel title and feed items. The loop continues until it is stopped with <kbd>Ctrl</kbd>+<kbd>C</kbd>.
+
+### Command Help
+
+```sh
+go run . help
+go run . help - <command>
+```
+
+The first command lists the available command names. The second prints the description for a specific command.
+
+## Development
+
+Run the test suite:
+
+```sh
 go test ./...
-Use code with caution.
-Regenerate the database query code after changing SQL queries with:
-sh
+```
+
+After changing files in `sql/queries` or `sql/schema`, regenerate the Go database code:
+
+```sh
 sqlc generate
-Use code with caution.
+```
+
+## Data Reset
+
+`reset` permanently deletes every user row. Because feeds and feed follows reference users and feeds with cascading deletes, it also removes dependent feed and subscription data.
+
+Before running `reset`, confirm that the database URL in `~/.gatorconfig.json` points to the intended database.
